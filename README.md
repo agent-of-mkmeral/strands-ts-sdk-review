@@ -262,3 +262,134 @@ Missing `result.text` or `toString()`. Every user will write the same helper fun
 ## License
 
 Apache 2.0 — same as Strands Agents SDK.
+
+---
+
+## 🌐 Browser + Node Examples (11-16)
+
+These examples demonstrate running the Strands TS SDK in **both browser and Node.js** environments. Each example has a `browser.ts` (Vite-powered web UI) and `node.ts` (terminal CLI) version.
+
+### Quick Start
+
+```bash
+# Install dependencies (--legacy-peer-deps needed for zod@4 conflict)
+npm install --legacy-peer-deps
+
+# Run a browser example (opens Vite dev server on localhost:3000)
+npm run dev:11   # Basic agent in browser
+npm run dev:12   # LocalStorage session persistence
+npm run dev:13   # Browser-native tools
+npm run dev:14   # Streaming chat UI
+npm run dev:15   # Multi-agent swarm in browser
+npm run dev:16   # Universal agent (browser + Node shared tools)
+
+# Run the Node.js version (requires ANTHROPIC_API_KEY env var)
+ANTHROPIC_API_KEY=sk-ant-... npm run node:11
+ANTHROPIC_API_KEY=sk-ant-... npm run node:12
+# ...etc
+```
+
+### Examples
+
+| # | Example | Browser | Node | Key Concept |
+|---|---------|---------|------|-------------|
+| 11 | [Basic Agent](examples/11-browser-basic-agent) | ✅ Vite UI | ✅ CLI | Agent + tools running in browser |
+| 12 | [LocalStorage Session](examples/12-browser-localstorage-session) | ✅ | ✅ FileStorage | Custom `SnapshotStorage` with localStorage |
+| 13 | [Browser Tools](examples/13-browser-tools) | ✅ DOM tools | ✅ Process tools | Calculator, fetch, page manipulation |
+| 14 | [Streaming Chat](examples/14-browser-streaming-chat) | ✅ Full UI | ✅ Terminal | Token-by-token streaming + tool viz |
+| 15 | [Multi-Agent Swarm](examples/15-browser-multi-agent) | ✅ | ✅ | Swarm with 4 agents + handoff tracking |
+| 16 | [Universal Agent](examples/16-universal-agent) | ✅ | ✅ | Same tools run in both environments |
+
+### Architecture
+
+```
+shared/browser/
+├── localstorage-storage.ts   # SnapshotStorage impl using localStorage
+└── helpers.ts                # Shared UI utilities
+
+examples/1X-*/
+├── public/index.html         # Browser entry (loads src/browser.ts via Vite)
+├── src/browser.ts            # Browser version
+└── src/node.ts               # Node.js version
+```
+
+### Key Findings: Browser Support
+
+<details>
+<summary><b>✅ What Works in the Browser</b></summary>
+
+| Feature | Status | Notes |
+|---------|--------|-------|
+| **Core Agent** | ✅ | No Node.js deps in core |
+| **AnthropicModel** | ✅ | `@anthropic-ai/sdk` has browser support |
+| **OpenAIModel** | ✅ | `openai` SDK supports browser |
+| **tool() factory** | ✅ | Zod tools work perfectly |
+| **agent.stream()** | ✅ | `for await` works in browser |
+| **Swarm multi-agent** | ✅ | Handoffs work in browser |
+| **SessionManager** | ✅ | With custom `SnapshotStorage` |
+| **Structured output** | ✅ | Zod schemas work |
+| **Hooks** | ✅ | Event system is universal |
+</details>
+
+<details>
+<summary><b>❌ What Doesn't Work in the Browser</b></summary>
+
+| Feature | Status | Reason |
+|---------|--------|--------|
+| **BedrockModel** | ❌ | Requires AWS SDK (uses SigV4 auth) |
+| **FileStorage** | ❌ | Uses Node.js `fs` module |
+| **S3Storage** | ❌ | Requires AWS SDK |
+| **bash tool** | ❌ | Uses `child_process` |
+| **file-editor tool** | ❌ | Uses `fs` |
+| **MCP Client** | ❌ | stdio transport is Node-only |
+| **Graph** | ⚠️ | Works conceptually but untested in browser |
+</details>
+
+<details>
+<summary><b>🐛 Browser-Specific Issues Found</b></summary>
+
+**1. No `LocalStorageStorage` in SDK (P1)**
+The SDK ships `FileStorage` and `S3Storage` but no browser storage. We had to implement our own `LocalStorageStorage` (~170 lines). This should be a vended storage option.
+
+**2. Streaming event nesting is confusing (P2)**
+`agent.stream()` yields `AgentStreamEvent` → `ModelStreamUpdateEvent` → `.event` → `ModelContentBlockDeltaEvent` → `.delta` → `.text`. That's 3 levels of nesting to get a text token:
+```typescript
+// Current (verbose)
+if (event.type === 'modelStreamUpdateEvent' &&
+    event.event.type === 'modelContentBlockDeltaEvent' &&
+    event.event.delta.type === 'textDelta') {
+  text += event.event.delta.text;
+}
+
+// Desired (SDK could provide helper)
+for await (const text of agent.streamText('prompt')) {
+  container.textContent += text;
+}
+```
+
+**3. API keys in browser are a security risk**
+Using `AnthropicModel` directly in the browser requires exposing the API key. The SDK should document the recommended proxy pattern or provide a `ProxyModel` that delegates to a backend.
+
+**4. No `agent()` callable — must use `agent.invoke()`**
+Python SDK: `result = agent("prompt")`. TS SDK: `result = await agent.invoke("prompt")`. Minor but the Python pattern is more ergonomic.
+
+**5. Tool return types are strict about `JSONValue`**
+Returning `{ error?: undefined }` in a union fails TypeScript's JSONValue check. Common pattern of `try { return { result } } catch { return { error } }` requires explicit `Promise<JSONValue>` annotation.
+</details>
+
+### Security Note
+
+⚠️ **Never expose API keys in production browser code!** These examples use direct API keys for demonstration only. In production:
+1. Create a backend proxy endpoint (e.g., `/api/chat`)
+2. Forward requests to Anthropic/OpenAI from the server
+3. Use authentication/rate limiting on the proxy
+
+### Custom LocalStorageStorage
+
+The `shared/browser/localstorage-storage.ts` file implements the full `SnapshotStorage` interface using the Web Storage API. It supports:
+- Session save/load/delete
+- Immutable snapshot history
+- Manifest management
+- Storage usage monitoring
+
+This could be contributed back to the SDK as a vended storage option.

@@ -1,21 +1,37 @@
 {
   "name": "strands-ts-sdk-review",
   "version": "1.0.0",
-  "description": "TypeScript SDK review - Porting Python Strands examples to TypeScript",
+  "description": "TypeScript SDK review - Porting Python Strands examples to TypeScript (browser + Node)",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc --build tsconfig.json",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+
+    "dev:11": "vite --config vite.config.ts examples/11-browser-basic-agent",
+    "dev:12": "vite --config vite.config.ts examples/12-browser-localstorage-session",
+    "dev:13": "vite --config vite.config.ts examples/13-browser-tools",
+    "dev:14": "vite --config vite.config.ts examples/14-browser-streaming-chat",
+    "dev:15": "vite --config vite.config.ts examples/15-browser-multi-agent",
+    "dev:16": "vite --config vite.config.ts examples/16-universal-agent",
+
+    "node:11": "npx tsx examples/11-browser-basic-agent/src/node.ts",
+    "node:12": "npx tsx examples/12-browser-localstorage-session/src/node.ts",
+    "node:13": "npx tsx examples/13-browser-tools/src/node.ts",
+    "node:14": "npx tsx examples/14-browser-streaming-chat/src/node.ts",
+    "node:15": "npx tsx examples/15-browser-multi-agent/src/node.ts",
+    "node:16": "npx tsx examples/16-universal-agent/src/node.ts"
   },
   "dependencies": {
     "@strands-agents/sdk": "^0.7.0",
     "zod": "^4.1.12",
-    "@modelcontextprotocol/sdk": "^1.12.1"
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "@anthropic-ai/sdk": "^0.52.0"
   },
   "devDependencies": {
     "typescript": "^5.7.0",
     "@types/node": "^22.0.0",
-    "tsx": "^4.19.0"
+    "tsx": "^4.19.0",
+    "vite": "^6.3.0"
   }
 }
