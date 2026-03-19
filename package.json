@@ -1,0 +1,21 @@
+{
+  "name": "strands-ts-sdk-review",
+  "version": "1.0.0",
+  "description": "TypeScript SDK review - Porting Python Strands examples to TypeScript",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --build tsconfig.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@strands-agents/sdk": "^0.7.0",
+    "zod": "^4.1.12",
+    "@modelcontextprotocol/sdk": "^1.12.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0"
+  }
+}
